@@ -793,6 +793,9 @@ export function parseSVG(svgText) {
         const tag = el.localName;
         if (displayNone || nonRendering.has(tag) || presentation(el, 'display') === 'none') return;
         const visibility = presentation(el, 'visibility') || inheritedVisibility;
+        if (tag === 'use' && visibility !== 'hidden' && visibility !== 'collapse') {
+            throw new Error('SVG <use> references are unsupported; expand referenced shapes before importing.');
+        }
         const local = parseTransform(el);
         const combined = multiply(parentMatrix, local);
         if (!finiteMatrix(combined) || combined.a * combined.d - combined.b * combined.c === 0) {

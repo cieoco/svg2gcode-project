@@ -498,6 +498,26 @@ test('unsupported SVG stylesheet forms fail closed', () => {
     assert.throws(() => parseSVG(`<?xml-stylesheet href="hidden.css" type="text/css"?>${svg(path('M0 0 L10 0'))}`), /external stylesheets/);
 });
 
+test('visible use references fail instead of silently omitting machining geometry', () => {
+    const source = svg(`
+        <defs><symbol id="shape"><path d="M0 0 L10 0"/></symbol></defs>
+        <path d="M20 0 L30 0"/>
+        <use href="#shape" x="40"/>
+    `);
+    assert.throws(() => parseSVG(source), /<use> references are unsupported/);
+});
+
+test('unreferenced symbol definitions and hidden use elements do not block visible geometry', () => {
+    const parts = parseSVG(svg(`
+        <defs><symbol id="shape"><path d="M0 0 L10 0"/></symbol></defs>
+        <g display="none"><use href="#shape"/></g>
+        <use href="#shape" visibility="hidden"/>
+        <path d="M20 0 L30 0"/>
+    `));
+    assert.equal(parts.length, 1);
+    pointCloseTo(parts[0].startPoint, { x: 20, y: 0 });
+});
+
 test('the browser smoke SVG fixture imports as two separate milling parts', async () => {
     const source = await readFile(new URL('./fixtures/compound-path.svg', import.meta.url), 'utf8');
     const parts = parseSVG(source);
